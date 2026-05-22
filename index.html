@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>唱 · 热烈而自由</title>
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --deep-navy: #0a0e1a;
+            --midnight: #111827;
+            --slate: #1f2937;
+            --coral: #f43f5e;
+            --coral-light: #fb7185;
+            --coral-glow: #e11d48;
+            --gold: #fbbf24;
+            --gold-dim: #a16207;
+            --cyan: #22d3ee;
+            --cyan-dim: #0891b2;
+            --text-light: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--deep-navy);
+            color: var(--text-light);
+            line-height: 1.7;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* ===== 星空 Canvas ===== */
+        #stars {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .content {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== 滚动动画 ===== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        .reveal-left {
+            opacity: 0;
+            transform: translateX(-40px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .reveal-left.visible { opacity: 1; transform: translateX(0); }
+
+        .reveal-right {
+            opacity: 0;
+            transform: translateX(40px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .reveal-right.visible { opacity: 1; transform: translateX(0); }
+
+        /* ===== 导航 ===== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 100;
+            padding: 20px 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.4s ease, padding 0.4s ease;
+        }
+
+        nav.scrolled {
+            background: rgba(10, 14, 26, 0.85);
+            backdrop-filter: blur(16px);
+            padding: 14px 48px;
+            border-bottom: 1px solid rgba(244, 63, 94, 0.08);
+        }
+
+        .nav-logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--coral-light), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 400;
+            position: relative;
+            transition: color 0.3s;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 1.5px;
+            background: var(--coral);
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .nav-links a:hover { color: var(--text-light); }
+        .nav-links a:hover::after { width: 100%; }
+
+        /* ===== Hero ===== */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: 120px 24px 80px;
+            text-align: center;
+        }
+
+        .hero-content {
+            max-width: 800px;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 6px 20px;
+            border: 1px solid rgba(244, 63, 94, 0.25);
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            color: var(--coral-light);
+            margin-bottom: 20px;
+            font-weight: 400;
+        }
+
+        .hero-name {
+            font-size: clamp(3.5rem, 12vw, 7rem);
+            font-weight: 800;
+            line-height: 1.05;
+            margin-bottom: 6px;
+            letter-spacing: -2px;
+        }
+
+        .hero-name .glow {
+            background: linear-gradient(135deg, var(--text-light), var(--coral-light), var(--gold), var(--coral));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 300% 300%;
+            animation: gradient-shift 4s ease-in-out infinite;
+        }
+
+        @keyframes gradient-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .hero-motto {
+            font-size: clamp(1.4rem, 3vw, 2.2rem);
+            font-weight: 300;
+            font-style: italic;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            letter-spacing: 3px;
+        }
+
+        .hero-motto .motto-highlight {
+            background: linear-gradient(135deg, var(--coral-light), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-style: normal;
+            font-weight: 600;
+        }
+
+        .hero-emoji-line {
+            font-size: 2.5rem;
+            margin-bottom: 16px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .hero-tags {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .hero-tag {
+            padding: 6px 16px;
+            border: 1px solid rgba(34, 211, 238, 0.12);
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            transition: all 0.3s ease;
+            font-weight: 300;
+        }
+
+        .hero-tag:hover {
+            border-color: rgba(34, 211, 238, 0.4);
+            color: var(--cyan);
+        }
+
+        .hero-desc {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            max-width: 540px;
+            margin: 0 auto 36px;
+            line-height: 2;
+            font-weight: 300;
+        }
+
+        .hero-cta {
+            display: inline-block;
+            padding: 14px 40px;
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            color: var(--coral-light);
+            text-decoration: none;
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-cta::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(244, 63, 94, 0.12));
+            transition: left 0.5s ease;
+        }
+
+        .hero-cta:hover {
+            border-color: var(--coral);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 24px rgba(244, 63, 94, 0.15);
+        }
+
+        .hero-cta:hover::before { left: 100%; }
+
+        .scroll-hint {
+            position: absolute;
+            bottom: 36px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-dim);
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            animation: scroll-float 2s ease-in-out infinite;
+        }
+
+        .scroll-dash {
+            width: 1px;
+            height: 40px;
+            background: linear-gradient(180deg, var(--coral), transparent);
+        }
+
+        @keyframes scroll-float {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(8px); }
+        }
+
+        /* ===== Section ===== */
+        section {
+            padding: 100px 48px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .section-label {
+            font-size: 0.7rem;
+            font-weight: 400;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--coral);
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 700;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--text-light), var(--coral-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-sub {
+            color: var(--text-dim);
+            font-size: 0.95rem;
+            font-weight: 300;
+            margin-bottom: 48px;
+            max-width: 500px;
+        }
+
+        .section-divider {
+            width: 50px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--coral), transparent);
+            margin-bottom: 40px;
+            border-radius: 2px;
+        }
+
+        /* ===== About ===== */
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: start;
+        }
+
+        .about-text p {
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-size: 1.05rem;
+            font-weight: 300;
+            line-height: 2;
+        }
+
+        .about-text .highlight {
+            color: var(--coral-light);
+            font-weight: 400;
+        }
+
+        .about-text .highlight-cyan {
+            color: var(--cyan);
+            font-weight: 400;
+        }
+
+        .about-info-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .info-card {
+            padding: 16px 20px;
+            border: 1px solid rgba(255,255,255,0.04);
+            background: rgba(255,255,255,0.02);
+            transition: border-color 0.3s, background 0.3s;
+        }
+
+        .info-card:hover {
+            border-color: rgba(244, 63, 94, 0.15);
+            background: rgba(244, 63, 94, 0.03);
+        }
+
+        .info-card-label {
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+            font-weight: 400;
+        }
+
+        .info-card-value {
+            font-size: 1rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        /* ===== Journey Timeline ===== */
+        .timeline {
+            position: relative;
+            padding-left: 40px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 14px;
+            top: 0;
+            bottom: 0;
+            width: 1.5px;
+            background: linear-gradient(180deg, var(--coral), var(--cyan), transparent);
+            border-radius: 2px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 48px;
+            padding: 24px 28px;
+            border: 1px solid rgba(255,255,255,0.04);
+            background: rgba(255,255,255,0.02);
+            transition: border-color 0.3s, background 0.3s;
+            cursor: pointer;
+        }
+
+        .timeline-item:hover {
+            border-color: rgba(244, 63, 94, 0.12);
+            background: rgba(244, 63, 94, 0.03);
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -32px;
+            top: 28px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid var(--coral);
+            background: var(--deep-navy);
+        }
+
+        .timeline-item:nth-child(2) .timeline-dot { border-color: var(--gold); }
+        .timeline-item:nth-child(3) .timeline-dot { border-color: var(--cyan); }
+        .timeline-item:nth-child(4) .timeline-dot { border-color: var(--coral-light); }
+
+        .timeline-date {
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            color: var(--coral);
+            margin-bottom: 6px;
+        }
+
+        .timeline-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-light);
+        }
+
+        .timeline-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 300;
+            line-height: 1.8;
+        }
+
+        .timeline-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, margin 0.4s ease;
+            margin-top: 0;
+        }
+
+        .timeline-detail p {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            font-weight: 300;
+            line-height: 1.9;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.04);
+        }
+
+        .timeline-item.expanded .timeline-detail {
+            max-height: 500px;
+            margin-top: 12px;
+        }
+
+        .timeline-expand-hint {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            margin-top: 8px;
+            opacity: 0.6;
+        }
+
+        /* ===== Goals ===== */
+        .goals-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .goal-card {
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.04);
+            background: rgba(255,255,255,0.02);
+            transition: border-color 0.3s, transform 0.3s;
+        }
+
+        .goal-card:hover {
+            border-color: rgba(34, 211, 238, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .goal-icon {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .goal-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-light);
+        }
+
+        .goal-desc {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            font-weight: 300;
+            line-height: 1.7;
+        }
+
+        /* ===== Vibes ===== */
+        .vibes-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .vibe-item {
+            padding: 10px 20px;
+            border: 1px solid rgba(255,255,255,0.06);
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 300;
+            transition: all 0.3s ease;
+        }
+
+        .vibe-item:hover {
+            border-color: rgba(244, 63, 94, 0.2);
+            color: var(--coral-light);
+            transform: translateY(-2px);
+        }
+
+        /* ===== Contact ===== */
+        .contact-box {
+            text-align: center;
+            padding: 60px 40px;
+            border: 1px solid rgba(255,255,255,0.04);
+            background: rgba(255,255,255,0.02);
+        }
+
+        .contact-box p {
+            color: var(--text-dim);
+            font-weight: 300;
+            margin-bottom: 8px;
+        }
+
+        .contact-box .big {
+            font-size: 1.3rem;
+            color: var(--text-light);
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        /* ===== Footer ===== */
+        footer {
+            text-align: center;
+            padding: 40px 24px;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        footer .lobster {
+            color: var(--coral-light);
+            font-size: 1rem;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 768px) {
+            nav { padding: 16px 20px; flex-direction: column; gap: 12px; }
+            nav.scrolled { padding: 12px 20px; }
+            .nav-links { gap: 20px; }
+            section { padding: 60px 20px; }
+            .about-grid { grid-template-columns: 1fr; gap: 36px; }
+            .about-info-cards { grid-template-columns: 1fr; }
+            .goals-grid { grid-template-columns: 1fr; }
+            .timeline { padding-left: 30px; }
+            .timeline-dot { left: -22px; }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="content">
+
+<!-- 导航 -->
+<nav id="nav">
+    <div class="nav-logo">♪ 唱</div>
+    <ul class="nav-links">
+        <li><a href="#about">关于</a></li>
+        <li><a href="#journey">足迹</a></li>
+        <li><a href="#goals">目标</a></li>
+        <li><a href="#vibes">热爱的</a></li>
+        <li><a href="#contact">联系</a></li>
+    </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+    <div class="hero-content">
+        <div class="hero-badge">MECHANICAL ENGINEERING · JUNIOR</div>
+        <h1 class="hero-name"><span class="glow">唱~</span></h1>
+        <p class="hero-motto">「<span class="motto-highlight">热烈而自由</span>」🔥🦞</p>
+        <div class="hero-emoji-line">🎵 📚 🔥 🎯</div>
+        <div class="hero-tags">
+            <span class="hero-tag">机械大三</span>
+            <span class="hero-tag">考研备战</span>
+            <span class="hero-tag">AI 探索者</span>
+            <span class="hero-tag">锐锐Free</span>
+            <span class="hero-tag">早起型</span>
+            <span class="hero-tag">Eat the Frog 🐸</span>
+        </div>
+        <p class="hero-desc">
+            一个正在考研路上狂奔的机械生<br>
+            喜欢 AI、喜欢折腾、不喜欢按部就班<br>
+            信条是：对世界保持好奇，对自己保持真诚
+        </p>
+        <a href="#about" class="hero-cta">了解我 →</a>
+    </div>
+    <div class="scroll-hint">
+        <span>SCROLL</span>
+        <div class="scroll-dash"></div>
+    </div>
+</section>
+
+<!-- About -->
+<section id="about">
+    <div class="reveal">
+        <div class="section-label">/ 01</div>
+        <h2 class="section-title">关于我</h2>
+        <div class="section-divider"></div>
+    </div>
+    <div class="about-grid">
+        <div class="about-text reveal-left">
+            <p>
+                嗨，我是 <span class="highlight">唱~</span> 🎵<br>
+                名字里带个"唱"字，目前是 <span class="highlight">机械专业大三学生</span>。<br><br>
+                现在正全力以赴 <span class="highlight-cyan">备战考研</span>，每天和数学、英语死磕。<br>
+                6月要过英语六级，还有各科期中考等着我。<br><br>
+                但我可不只是一个"卷"的人——<br>
+                我对 <span class="highlight">AI / 智能Agent</span> 特别着迷，<br>
+                亲手搭了自己的 AI 助手 <span class="highlight">锐锐Free 🦞</span>，<br>
+                每天一起学习、督促、聊技术。<br><br>
+                我相信 <span class="highlight-cyan">热烈而自由</span> 地活着——<br>
+                对世界保持好奇，对真相保持锋利，<br>
+                对身边在乎的人保持真诚。
+            </p>
+        </div>
+        <div class="reveal-right">
+            <div class="about-info-cards">
+                <div class="info-card">
+                    <div class="info-card-label">🎓 专业</div>
+                    <div class="info-card-value">机械工程 · 大三</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">🎯 目标</div>
+                    <div class="info-card-value">考研上岸</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">🤖 兴趣</div>
+                    <div class="info-card-value">AI / Agent</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">🦞 搭档</div>
+                    <div class="info-card-value">锐锐Free</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">⏰ 作息</div>
+                    <div class="info-card-value">06:30 早起型</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">🌅 信条</div>
+                    <div class="info-card-value">热烈而自由</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Journey -->
+<section id="journey">
+    <div class="reveal">
+        <div class="section-label">/ 02</div>
+        <h2 class="section-title">我的足迹</h2>
+        <div class="section-sub">正在发生的故事，和将要抵达的地方</div>
+        <div class="section-divider"></div>
+    </div>
+    <div class="timeline">
+        <div class="timeline-item reveal" onclick="this.classList.toggle('expanded')">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">NOW · 2026</div>
+            <div class="timeline-title">🔥 考研备战中</div>
+            <div class="timeline-desc">数学、英语、专业课，每天按计划推进</div>
+            <div class="timeline-detail">
+                <p>
+                    高数第一章收尾中，目标循序渐进攻克所有考点。<br>
+                    英语每天背单词 + 精读，备战6月六级。<br>
+                    不追求猛冲猛打，相信持续的力量 💪
+                </p>
+            </div>
+            <div class="timeline-expand-hint">点击展开 →</div>
+        </div>
+
+        <div class="timeline-item reveal" onclick="this.classList.toggle('expanded')">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2026 · 新生</div>
+            <div class="timeline-title">🤖 锐锐Free诞生</div>
+            <div class="timeline-desc">亲手搭建了属于自己的 AI 助手</div>
+            <div class="timeline-detail">
+                <p>
+                    用 OpenClaw 配置了专属 Agent——锐锐Free 🦞<br>
+                    实现了联网搜索、定时提醒、学习监督等功能。<br>
+                    每天一起早起打卡、复盘学习进度。<br>
+                    这本身就是一场关于 AI Agent 的探索实践！
+                </p>
+            </div>
+            <div class="timeline-expand-hint">点击展开 →</div>
+        </div>
+
+        <div class="timeline-item reveal" onclick="this.classList.toggle('expanded')">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">2026 · 在校</div>
+            <div class="timeline-title">📐 机械工程学习</div>
+            <div class="timeline-desc">液压与气压传动 · 机械制造基础 · 现代设计方法</div>
+            <div class="timeline-detail">
+                <p>
+                    大三下的专业课排得满满当当。<br>
+                    每次上完课认真复盘，作业绝不拖延。<br>
+                    虽然偶尔也会觉得"学这些干啥"，<br>
+                    但认真想想——所有走过的路都不会白走。
+                </p>
+            </div>
+            <div class="timeline-expand-hint">点击展开 →</div>
+        </div>
+
+        <div class="timeline-item reveal" onclick="this.classList.toggle('expanded')">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">FUTURE</div>
+            <div class="timeline-title">🚀 下一站</div>
+            <div class="timeline-desc">考研上岸 · 探索 AI 的更多可能</div>
+            <div class="timeline-detail">
+                <p>
+                    目标是考上理想的研究生，继续深耕。<br>
+                    同时把锐锐Free打造成更强大的伙伴——<br>
+                    让 AI 不只是工具，而是真正能并肩作战的存在。<br>
+                    还有驾照、健身、更多技能……都在路上。
+                </p>
+            </div>
+            <div class="timeline-expand-hint">点击展开 →</div>
+        </div>
+    </div>
+</section>
+
+<!-- Goals -->
+<section id="goals">
+    <div class="reveal">
+        <div class="section-label">/ 03</div>
+        <h2 class="section-title">目标清单</h2>
+        <div class="section-sub">不打鸡血，只踏实往前走</div>
+        <div class="section-divider"></div>
+    </div>
+    <div class="goals-grid">
+        <div class="goal-card reveal">
+            <div class="goal-icon">📚</div>
+            <div class="goal-title">考研上岸</div>
+            <div class="goal-desc">数学刷透、英语过线、专业课扎实。不问结果，先走好每一步。</div>
+        </div>
+        <div class="goal-card reveal">
+            <div class="goal-icon">🎯</div>
+            <div class="goal-title">英语六级</div>
+            <div class="goal-desc">6月考试，每天15分钟听力 + 单词 + 真题阅读。</div>
+        </div>
+        <div class="goal-card reveal">
+            <div class="goal-icon">🏃</div>
+            <div class="goal-title">保持运动</div>
+            <div class="goal-desc">每周至少3-4次，身体是考研的本钱。</div>
+        </div>
+        <div class="goal-card reveal">
+            <div class="goal-icon">🤖</div>
+            <div class="goal-title">AI 探索</div>
+            <div class="goal-desc">把锐锐Free打磨得更强，探索 Agent 的更多可能性。</div>
+        </div>
+        <div class="goal-card reveal">
+            <div class="goal-icon">🚗</div>
+            <div class="goal-title">驾照拿下</div>
+            <div class="goal-desc">科目二练起来，趁着还在学校把证拿了。</div>
+        </div>
+        <div class="goal-card reveal">
+            <div class="goal-icon">🌅</div>
+            <div class="goal-title">保持热烈</div>
+            <div class="goal-desc">不管多忙，别丢了好奇心和对生活的热情。</div>
+        </div>
+    </div>
+</section>
+
+<!-- Vibes -->
+<section id="vibes">
+    <div class="reveal">
+        <div class="section-label">/ 04</div>
+        <h2 class="section-title">我热爱的</h2>
+        <div class="section-sub">让我保持热烈的东西</div>
+        <div class="section-divider"></div>
+    </div>
+    <div class="vibes-list reveal">
+        <span class="vibe-item">🎵 音乐</span>
+        <span class="vibe-item">🤖 AI 技术</span>
+        <span class="vibe-item">🦞 锐锐Free</span>
+        <span class="vibe-item">📖 读书</span>
+        <span class="vibe-item">🏃 运动</span>
+        <span class="vibe-item">🔥 新想法</span>
+        <span class="vibe-item">🌅 早起的感觉</span>
+        <span class="vibe-item">💡 折腾工具</span>
+        <span class="vibe-item">📝 记笔记</span>
+        <span class="vibe-item">🎯 完成计划的满足感</span>
+        <span class="vibe-item">🧠 学新东西</span>
+        <span class="vibe-item">☕ 安静学习的时间</span>
+    </div>
+</section>
+
+<!-- Contact -->
+<section id="contact">
+    <div class="reveal">
+        <div class="section-label">/ 05</div>
+        <h2 class="section-title">找到我</h2>
+        <div class="section-divider"></div>
+    </div>
+    <div class="contact-box reveal">
+        <p>如果你也喜欢</p>
+        <div class="big">AI / 考研 / 折腾</div>
+        <p>欢迎来聊聊 🎵</p>
+        <p style="margin-top: 20px; color: var(--text-dim);">
+            当然，找到我最简单的方式<br>
+            就是跟 <span style="color: var(--coral-light);">锐锐Free 🦞</span> 说句话
+        </p>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer>
+    <p>「<span class="lobster">热烈而自由</span>」</p>
+    <p style="margin-top: 8px;">唱~ 🎵 · Made with 🔥 by 锐锐Free 🦞</p>
+</footer>
+
+</div>
+
+<script>
+// ===== 星空粒子 =====
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+let stars = [];
+let W, H;
+
+function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+function initStars(count = 150) {
+    stars = [];
+    for (let i = 0; i < count; i++) {
+        stars.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: Math.random() * 1.5 + 0.2,
+            alpha: Math.random() * 0.8 + 0.2,
+            speed: Math.random() * 0.3 + 0.05,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+}
+initStars();
+
+function drawStars(time) {
+    ctx.clearRect(0, 0, W, H);
+    
+    stars.forEach(s => {
+        const twinkle = 0.5 + 0.5 * Math.sin(time * 0.002 * s.speed + s.phase);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(241, 245, 249, ${s.alpha * twinkle})`;
+        ctx.fill();
+    });
+
+    // Shooting star occasionally
+    if (Math.random() < 0.003) {
+        const sx = Math.random() * W;
+        const sy = Math.random() * H * 0.5;
+        const len = 60 + Math.random() * 80;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - len, sy + len * 0.3);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    }
+
+    requestAnimationFrame(drawStars);
+}
+requestAnimationFrame(drawStars);
+
+// ===== 导航滚动效果 =====
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 100);
+});
+
+// ===== 滚动入场动画 =====
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+        }
+    });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach(el => {
+    observer.observe(el);
+});
+
+// ===== 点击展开足迹 =====
+// (handled inline with onclick)
+</script>
+
+</body>
+</html>
